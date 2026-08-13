@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>バトスピ風ミニカードゲーム</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#0d1117;
+  --board:#141b2b;
+  --board-2:#1b2436;
+  --gold:#d4af37;
+  --gold-soft:#e8cf7a;
+  --red:#c0392b;
+  --red-deep:#7a1f17;
+  --white-fac:#f4f1e6;
+  --white-deep:#b9a86a;
+  --text:#eef0f4;
+  --text-dim:#9aa3b5;
+  --core:#ffd76b;
+  --danger:#e74c3c;
+  --ok:#3ecf8e;
+  --violet:#a98bf0;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--ink);color:var(--text);font-family:'Zen Kaku Gothic New',sans-serif;overflow-x:hidden;}
+#app{min-height:100vh;display:flex;flex-direction:column;}
+
+/* ===== TITLE / DECK SELECT ===== */
+.title-screen{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;
+  background:
+    radial-gradient(circle at 20% 15%, rgba(192,57,43,.25), transparent 45%),
+    radial-gradient(circle at 80% 85%, rgba(212,175,55,.18), transparent 45%),
+    var(--ink);
+}
+.logo{font-family:'Shippori Mincho',serif;font-weight:800;font-size:clamp(28px,7vw,46px);letter-spacing:.08em;
+  background:linear-gradient(180deg,var(--gold-soft),var(--gold) 60%,#8a6a1c);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 0 30px rgba(212,175,55,.25);
+  margin:0 0 4px;
+}
+.sub{color:var(--text-dim);font-size:13px;letter-spacing:.15em;margin-bottom:40px;}
+.deck-row{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;}
+.deck-pick{width:min(42vw,220px);min-width:160px;border-radius:16px;padding:18px 14px;cursor:pointer;
+  border:2px solid transparent;transition:transform .15s ease, box-shadow .15s ease;position:relative;overflow:hidden;}
+.deck-pick:active{transform:scale(.97);}
+.deck-pick.red{background:linear-gradient(155deg,#3a120d,#1a0705);box-shadow:0 0 0 1px rgba(192,57,43,.4) inset;}
+.deck-pick.white{background:linear-gradient(155deg,#3a3524,#1c1a10);box-shadow:0 0 0 1px rgba(244,241,230,.25) inset;}
+.deck-pick:hover{transform:translateY(-3px);}
+.deck-pick .dp-title{font-family:'Shippori Mincho',serif;font-weight:800;font-size:20px;margin-bottom:6px;}
+.deck-pick.red .dp-title{color:#ff8a75;}
+.deck-pick.white .dp-title{color:#f4f1e6;}
+.deck-pick .dp-desc{font-size:12px;color:var(--text-dim);line-height:1.6;}
+.dp-emblem{font-size:34px;margin-bottom:8px;}
+.start-hint{margin-top:34px;font-size:11px;color:var(--text-dim);letter-spacing:.1em;}
+
+/* ===== GAME BOARD ===== */
+.board{flex:1;display:flex;flex-direction:column;min-height:100vh;
+  padding-bottom:240px;padding-top:74px;transition:background 0.4s ease;background-color:var(--ink);
+}
+.board.my-turn{background:
+  radial-gradient(ellipse at 50% 100%, rgba(212,175,55,.22), transparent 62%),
+  radial-gradient(ellipse at 50% 0%, rgba(212,175,55,.06), transparent 55%),
+  var(--ink);
+}
+.board.cpu-turn{background:
+  radial-gradient(ellipse at 50% 0%, rgba(122,80,220,.24), transparent 62%),
+  radial-gradient(ellipse at 50% 100%, rgba(122,80,220,.06), transparent 55%),
+  var(--ink);
+}
+.top-info, .bottom-info{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;gap:10px;flex-wrap:wrap;}
+.player-tag{display:flex;align-items:center;gap:8px;font-size:14px;}
+.player-tag .name{font-weight:700;font-size:15px;}
+.badge-fac{width:12px;height:12px;border-radius:50%;display:inline-block;}
+.badge-fac.red{background:var(--red);box-shadow:0 0 8px var(--red);}
+.badge-fac.white{background:var(--white-fac);box-shadow:0 0 8px var(--white-fac);}
+
+.life-row{display:flex;gap:4px;}
+.life-dot{width:17px;height:17px;border-radius:50%;background:var(--core);box-shadow:0 0 4px rgba(255,215,107,.7), inset 0 -2px 2px rgba(0,0,0,.3);}
+.life-dot.lost{background:#2a2f3a;box-shadow:none;}
+
+.core-pool{display:flex;align-items:center;gap:5px;font-size:15px;color:var(--text-dim);font-weight:700;}
+.core-pool .core-num{color:var(--core);font-size:18px;}
+.core-icon{width:13px;height:13px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff6d1,var(--core) 60%,#a8791c);
+  box-shadow:0 0 3px rgba(255,215,107,.6);display:inline-block;}
+.core-icon.mini{width:9px;height:9px;}
+
+.zone-label{font-size:11px;letter-spacing:.15em;color:var(--text-dim);text-align:center;margin:4px 0;font-weight:700;}
+
+.field{display:flex;gap:8px;justify-content:center;padding:6px 8px;min-height:184px;flex-wrap:nowrap;overflow-x:auto;}
+.field.enemy{transform:scaleY(-1);}
+.field.enemy .mcard{transform:scaleY(-1);}
+
+.mcard{width:116px;height:180px;border-radius:12px;position:relative;flex-shrink:0;cursor:default;
+  border:3px solid rgba(255,255,255,.08);background:linear-gradient(160deg,var(--board-2),var(--board));
+  display:flex;flex-direction:column;padding:7px;font-size:11px;
+  transition:transform .12s ease, box-shadow .12s ease; user-select:none;}
+.mcard.red{border-color:rgba(192,57,43,.55);background:linear-gradient(160deg,#2c1310,#160806);}
+.mcard.white{border-color:rgba(244,241,230,.4);background:linear-gradient(160deg,#2b2818,#17150c);}
+.mcard.attackable{box-shadow:0 0 0 2px var(--ok), 0 0 14px rgba(62,207,142,.6);cursor:pointer;}
+.mcard.blockable{box-shadow:0 0 0 2px var(--violet), 0 0 14px rgba(169,139,240,.6);cursor:pointer;}
+.mcard.tapped{opacity:.5;filter:grayscale(.5);}
+.mcard.is-attacking{border-color:var(--red);animation:pulseAtk 1s infinite;z-index:2;}
+.mcard.is-blocking{border-color:var(--violet);box-shadow:0 0 0 3px var(--violet), 0 0 18px rgba(169,139,240,.8);z-index:2;}
+@keyframes pulseAtk{
+  0%,100%{box-shadow:0 0 0 3px var(--red), 0 0 10px rgba(192,57,43,.6);}
+  50%{box-shadow:0 0 0 5px var(--red), 0 0 26px rgba(192,57,43,.95);}
+}
+.mc-attack-tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font-size:10px;
+  font-weight:900;padding:3px 9px;border-radius:9px;letter-spacing:.05em;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+.mc-block-tag{position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--violet);color:#1a1030;font-size:10px;
+  font-weight:900;padding:3px 9px;border-radius:9px;letter-spacing:.05em;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5);}
+.field.enemy .mc-attack-tag, .field.enemy .mc-block-tag{transform:translateX(-50%) scaleY(-1);}
+
+.mc-head{display:flex;justify-content:space-between;align-items:flex-start;}
+.mc-lv{font-size:11px;font-weight:900;color:var(--ink);background:var(--gold-soft);border-radius:6px;padding:2px 6px;}
+.mc-sym{display:flex;align-items:center;gap:3px;}
+.mc-sym .dot{width:7px;height:7px;border-radius:50%;background:var(--gold);}
+.mc-sym .num{font-size:10px;color:var(--gold-soft);font-weight:700;margin-left:1px;}
+.mc-name{font-weight:700;line-height:1.2;font-size:11.5px;margin-top:4px;min-height:28px;}
+.mc-bp-row{display:flex;align-items:baseline;gap:4px;margin-top:2px;}
+.mc-bp{font-weight:900;color:var(--core);font-size:20px;text-shadow:0 0 4px rgba(0,0,0,.6);}
+.mc-bp-label{font-size:10px;color:var(--text-dim);}
+.mc-boost{font-size:10px;color:var(--ok);font-weight:700;}
+.mc-nextlv{font-size:9.5px;color:var(--text-dim);margin-top:2px;line-height:1.35;}
+.mc-spacer{flex:1;}
+.mc-core-row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px;background:rgba(0,0,0,.25);
+  border-radius:7px;padding:3px 4px;}
+.mc-core-count{display:flex;align-items:center;gap:3px;font-size:12px;font-weight:700;color:var(--core);}
+.mc-btn{width:22px;height:22px;border-radius:6px;border:none;background:rgba(212,175,55,.85);color:#1a1400;font-weight:900;
+  font-size:14px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.mc-btn:active{transform:scale(.9);}
+.mc-btn:disabled{opacity:.25;pointer-events:none;}
+.mc-btn.minus{background:rgba(231,76,60,.85);color:#2a0704;}
+.slot-empty{width:116px;height:180px;border-radius:12px;border:1.5px dashed rgba(255,255,255,.08);flex-shrink:0;}
+
+.hand-area{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(13,17,23,0),rgba(13,17,23,.97) 18%);
+  padding:6px 8px calc(8px + env(safe-area-inset-bottom));}
+.hand-scroll{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px;}
+
+/* スピリット＝金の実線ヘッダー / マジック＝紫の破線ヘッダー で明確に見分ける */
+.hcard{width:126px;height:212px;flex-shrink:0;position:relative;cursor:pointer;
+  background:linear-gradient(160deg,#232a3d,#141a28);border:3px solid rgba(255,255,255,.12);
+  display:flex;flex-direction:column;padding:8px;font-size:11px;overflow:hidden;
+  transition:transform .12s ease; user-select:none;}
+.hcard.spirit-type{border-radius:12px;border-style:solid;}
+.hcard.magic-type{border-radius:4px 20px 4px 20px;border-style:dashed;}
+.hcard.red{border-color:var(--red);background:linear-gradient(160deg,#341410,#180907);}
+.hcard.white{border-color:var(--white-deep);background:linear-gradient(160deg,#302c1b,#17140c);}
+.hcard.affordable{box-shadow:0 0 12px rgba(212,175,55,.35);}
+.hcard.unaffordable{opacity:.45;filter:grayscale(.6);}
+.hc-kind-tag{font-size:10px;letter-spacing:.08em;font-weight:900;text-transform:uppercase;
+  margin:-8px -8px 6px -8px;padding:4px 8px;text-align:center;color:#1a1400;}
+.hcard.spirit-type .hc-kind-tag{background:linear-gradient(90deg,var(--gold-soft),var(--gold));}
+.hcard.magic-type .hc-kind-tag{background:linear-gradient(90deg,#c9b3ff,var(--violet));color:#1a1030;}
+.hc-top{display:flex;justify-content:space-between;align-items:flex-start;}
+.hc-cost{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff6d1,var(--core) 55%,#8a6a1c);
+  color:#3a2a04;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.hc-cost-wrap{display:flex;align-items:center;gap:4px;}
+.hc-reduce-tag{font-size:10.5px;color:var(--ok);font-weight:900;}
+.hc-name{font-weight:700;font-size:12px;line-height:1.25;margin-top:5px;min-height:30px;}
+.hc-type{font-size:9.5px;color:var(--text-dim);margin-top:1px;}
+.hc-lvtable{margin-top:4px;background:rgba(0,0,0,.25);border-radius:6px;padding:4px 5px;flex:1;}
+.hc-lvtable .row{display:flex;justify-content:space-between;font-size:10.5px;color:var(--text-dim);line-height:1.7;}
+.hc-lvtable .row b{color:var(--core);font-weight:700;}
+.hc-lvtable .row .lvname{color:var(--text);font-weight:700;}
+.hc-text{font-size:10.5px;color:var(--text-dim);line-height:1.55;margin-top:4px;flex:1;}
+.hc-warn{font-size:10px;color:#ff9d8a;font-weight:700;line-height:1.4;margin-top:4px;}
+.hc-sym{display:flex;align-items:center;gap:3px;}
+.hc-sym .dot{width:6px;height:6px;border-radius:50%;background:var(--gold);}
+.hc-sym .num{font-size:9px;color:var(--gold-soft);font-weight:700;}
+
+.log-strip{position:fixed;top:0;left:0;right:0;z-index:5;background:rgba(13,17,23,.92);backdrop-filter:blur(6px);
+  border-bottom:1px solid rgba(212,175,55,.25);padding:8px 14px;font-size:13.5px;line-height:1.5;color:var(--text-dim);
+  max-height:66px;overflow-y:auto;}
+.log-strip b{color:var(--gold-soft);}
+
+.center-strip{display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 10px;}
+.phase-chip{font-size:13px;padding:6px 14px;border-radius:20px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.35);
+  color:var(--gold-soft);font-weight:700;letter-spacing:.05em;}
+.turn-chip{font-size:13px;color:var(--text-dim);font-weight:700;}
+
+.action-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 10px 4px;}
+.btn{border:none;border-radius:10px;padding:12px 20px;font-weight:700;font-size:15px;cursor:pointer;
+  font-family:inherit;transition:transform .1s ease, filter .15s ease;color:#141414;}
+.btn:active{transform:scale(.95);}
+.btn.primary{background:linear-gradient(180deg,var(--gold-soft),var(--gold));box-shadow:0 3px 0 #8a6a1c;}
+.btn.ghost{background:rgba(255,255,255,.08);color:var(--text);border:1px solid rgba(255,255,255,.18);}
+.btn.danger{background:linear-gradient(180deg,#ff7a68,var(--danger));color:#2a0a05;box-shadow:0 3px 0 #8a281c;}
+.btn:disabled{opacity:.35;pointer-events:none;}
+
+.flash-banner{position:fixed;left:0;right:0;top:70px;z-index:6;display:flex;justify-content:center;pointer-events:none;}
+.flash-pill{pointer-events:auto;background:linear-gradient(180deg,#2b2440,#171226);border:1px solid rgba(190,150,255,.5);
+  color:#e6dcff;padding:10px 12px 10px 18px;border-radius:24px;font-size:14px;font-weight:700;box-shadow:0 0 22px rgba(150,100,255,.35);
+  display:flex;align-items:center;gap:12px;}
+.flash-pass-btn{padding:8px 16px;font-size:13px;box-shadow:none;}
+
+.toast-banner{position:fixed;left:50%;top:78px;transform:translateX(-50%);z-index:8;
+  background:linear-gradient(180deg,#3a2f0f,#241d09);border:1px solid rgba(255,215,107,.6);color:#ffe9ad;
+  padding:9px 18px;border-radius:20px;font-size:13px;font-weight:700;box-shadow:0 4px 18px rgba(0,0,0,.5);
+  white-space:nowrap;animation:toastPop .25s ease;}
+@keyframes toastPop{from{opacity:0;transform:translateX(-50%) translateY(-8px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+
+.overlay{position:fixed;inset:0;background:rgba(5,7,12,.82);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px;}
+.overlay-card{background:linear-gradient(160deg,#1c2436,#10141f);border:1px solid rgba(212,175,55,.35);border-radius:16px;
+  padding:22px;max-width:340px;width:100%;text-align:center;}
+.overlay-card h2{font-family:'Shippori Mincho',serif;color:var(--gold-soft);margin:0 0 10px;font-size:22px;}
+.overlay-card p{color:var(--text-dim);font-size:13px;line-height:1.7;margin-bottom:18px;}
+.overlay-card .btn{width:100%;}
+.overlay-card .confirm-row{display:flex;gap:8px;padding:0;}
+.overlay-card .confirm-row .btn{width:auto;flex:1;}
+
+.small-note{font-size:12.5px;color:var(--text-dim);text-align:center;margin-top:4px;}
+::-webkit-scrollbar{height:6px;width:6px;}
+::-webkit-scrollbar-thumb{background:rgba(212,175,55,.35);border-radius:4px;}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =========================================================
+   バトスピ風ミニカードゲーム — ゲームデータ & ロジック
+   ========================================================= */
+
+const CARD_DB = {
+  red: {
+    name: "紅蓮デッキ", color:"red", label:"攻撃・破壊マジック",
+    emblem:"🔥",
+    desc:"燃え盛る炎の獣たちで一気に押し切る、攻撃・除去特化デッキ。全40枚・同名カード3枚まで。",
+    cards: [
+      {id:"r1", type:"spirit", name:"紅蓮の若獅子",   symbol:1, reducible:false, summonCost:1,
+        levels:[{lv:1,cost:1,bp:2000},{lv:2,cost:3,bp:4000}], count:3},
+      {id:"r9", type:"spirit", name:"紅蓮の弓兵",     symbol:1, reducible:false, summonCost:1,
+        levels:[{lv:1,cost:1,bp:1500},{lv:2,cost:3,bp:3000}], count:3},
+      {id:"r14", type:"spirit", name:"闘志の咆哮",    symbol:1, reducible:false, summonCost:1,
+        levels:[{lv:1,cost:1,bp:1800},{lv:2,cost:3,bp:3300}], count:3},
+      {id:"r2", type:"spirit", name:"業火のケンタウロス", symbol:1, reducible:false, summonCost:2, passiveAtk:true,
+        abilityText:"【常時】このスピリットが攻撃する時、BP+1000。",
+        levels:[{lv:1,cost:1,bp:3000},{lv:2,cost:3,bp:5000}], count:3},
+      {id:"r12", type:"spirit", name:"業炎の見張り",  symbol:1, reducible:false, summonCost:2,
+        levels:[{lv:1,cost:1,bp:2500},{lv:2,cost:3,bp:4000}], count:3},
+      {id:"r3", type:"spirit", name:"灼熱の戦鬼",     symbol:2, reducible:true, reduceCap:2, summonCost:3, onSummon:"debuff_on_summon",
+        abilityText:"【登場時】相手スピリット1体のBPをこのターン-1000。",
+        levels:[{lv:1,cost:1,bp:4000},{lv:2,cost:4,bp:6000}], count:3},
+      {id:"r4", type:"spirit", name:"紅蓮竜ドラグバースト", symbol:2, reducible:true, reduceCap:2, summonCost:5,
+        levels:[{lv:1,cost:1,bp:6000},{lv:2,cost:4,bp:8000}], count:3},
+      {id:"r5", type:"spirit", name:"業炎の暴君ドラゴン",  symbol:3, reducible:true, reduceCap:3, summonCost:7,
+        levels:[{lv:1,cost:1,bp:8000},{lv:2,cost:5,bp:10000}], count:2},
+      {id:"r6", type:"magic", name:"ファイアボルト", cost:2, flash:true, reducible:false, effect:"burn_small",
+        text:"BP3000以下の相手スピリットを1体トラッシュに送る。", count:3},
+      {id:"r13", type:"magic", name:"猛火の号砲", cost:3, flash:false, reducible:true, reduceCap:1, effect:"burn_mid",
+        text:"BP4500以下の相手スピリットを1体トラッシュに送る。", count:3},
+      {id:"r8", type:"magic", name:"大爆炎", cost:4, flash:false, reducible:true, reduceCap:2, effect:"burn_big",
+        text:"BP6000以下の相手スピリットを1体トラッシュに送る。", count:2},
+      {id:"r7", type:"magic", name:"猛襲の号令", cost:1, flash:true, reducible:false, effect:"boost_atk",
+        text:"自分の攻撃中スピリット1体のBP+1500(このターン中)。", count:3},
+      {id:"r11", type:"magic", name:"紅蓮の盾", cost:1, flash:true, reducible:false, effect:"guard_boost_small",
+        text:"自分のブロック中スピリット1体のBP+1000(このターン中)。", count:3},
+      {id:"r10", type:"magic", name:"戦場の斥候", cost:1, flash:true, reducible:false, effect:"draw_card",
+        text:"カードを1枚ドローする。", count:3},
+    ]
+  },
+  white: {
+    name: "白翼デッキ", color:"white", label:"防御・回復マジック",
+    emblem:"🕊️",
+    desc:"堅牢な守りとコア回復でじっくり戦況を立て直す、防御特化デッキ。全40枚・同名カード3枚まで。",
+    cards: [
+      {id:"w1", type:"spirit", name:"光の聖騎士見習い", symbol:1, reducible:false, summonCost:1,
+        levels:[{lv:1,cost:1,bp:2000},{lv:2,cost:3,bp:3500}], count:3},
+      {id:"w9", type:"spirit", name:"光の弓兵",       symbol:1, reducible:false, summonCost:1,
+        levels:[{lv:1,cost:1,bp:1500},{lv:2,cost:3,bp:3000}], count:3},
+      {id:"w14", type:"spirit", name:"守護の誓い",    symbol:1, reducible:false, summonCost:1,
+        levels:[{lv:1,cost:1,bp:1800},{lv:2,cost:3,bp:3300}], count:3},
+      {id:"w2", type:"spirit", name:"癒しの巫女",     symbol:1, reducible:false, summonCost:2, passiveBlock:true,
+        abilityText:"【常時】このスピリットがブロックする時、BP+1000。",
+        levels:[{lv:1,cost:1,bp:2000},{lv:2,cost:3,bp:3500}], count:3},
+      {id:"w12", type:"spirit", name:"白翼の哨戒兵",  symbol:1, reducible:false, summonCost:2,
+        levels:[{lv:1,cost:1,bp:2500},{lv:2,cost:3,bp:4000}], count:3},
+      {id:"w3", type:"spirit", name:"白翼の守護獣",   symbol:2, reducible:true, reduceCap:2, summonCost:3, onSummon:"heal_on_summon",
+        abilityText:"【登場時】トラッシュのコアを1個リザーブに戻す。",
+        levels:[{lv:1,cost:1,bp:4000},{lv:2,cost:4,bp:5500}], count:3},
+      {id:"w4", type:"spirit", name:"聖光竜レジェンダリオ", symbol:2, reducible:true, reduceCap:2, summonCost:5,
+        levels:[{lv:1,cost:1,bp:5000},{lv:2,cost:4,bp:7000}], count:3},
+      {id:"w5", type:"spirit", name:"大天使ライトブリンガー", symbol:3, reducible:true, reduceCap:3, summonCost:7,
+        levels:[{lv:1,cost:1,bp:7000},{lv:2,cost:5,bp:9500}], count:2},
+      {id:"w6", type:"magic", name:"リザレクションコア", cost:1, flash:true, reducible:false, effect:"heal_small",
+        text:"トラッシュのコアを2個までリザーブに戻す。", count:3},
+      {id:"w13", type:"magic", name:"浄化の光弾", cost:2, flash:false, reducible:true, reduceCap:1, effect:"heal_mid",
+        text:"トラッシュのコアを3個までリザーブに戻す。", count:3},
+      {id:"w8", type:"magic", name:"浄化の光", cost:3, flash:false, reducible:true, reduceCap:2, effect:"heal_big",
+        text:"トラッシュのコアを4個までリザーブに戻す。", count:2},
+      {id:"w7", type:"magic", name:"聖なる盾", cost:1, flash:true, reducible:false, effect:"guard_boost",
+        text:"自分のブロック中スピリット1体のBP+2000(このターン中)。", count:3},
+      {id:"w11", type:"magic", name:"反射の盾", cost:1, flash:true, reducible:false, effect:"guard_boost_small",
+        text:"自分のブロック中スピリット1体のBP+1000(このターン中)。", count:3},
+      {id:"w10", type:"magic", name:"見張りの巫女", cost:1, flash:true, reducible:false, effect:"draw_card",
+        text:"カードを1枚ドローする。", count:3},
+    ]
+  }
+};
+
+function buildDeck(colorKey){
+  const src = CARD_DB[colorKey];
+  let deck = [];
+  src.cards.forEach(c=>{
+    for(let i=0;i<c.count;i++){
+      deck.push({...c, uid: c.id+"_"+i+"_"+Math.random().toString(36).slice(2,7), color: colorKey});
+    }
+  });
+  return shuffle(deck);
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+/* =========================================================
+   ゲーム状態
+   ========================================================= */
+function newPlayer(colorKey, isCPU){
+  return {
+    color: colorKey,
+    isCPU,
+    deck: buildDeck(colorKey),
+    hand: [],
+    field: [], // {..card, tapped, tempBP, cores}
+    trash: [],
+    reserve: 4,
+    reserveMax: 10,
+    trashCores: 0,
+    life: 5,
+  };
+}
+
+let STATE = null;
+let RENDER = ()=>{};
+
+function initGame(playerColor){
+  const cpuColor = playerColor === "red" ? "white" : "red";
+  STATE = {
+    phase: "start", // start, core, refresh, draw, main, attack, flash1..4, block-decide
+    turnPlayer: "me",
+    turnCount: 1,
+    me: newPlayer(playerColor, false),
+    cpu: newPlayer(cpuColor, true),
+    log: [],
+    attackCtx: null,
+    gameOver: null,
+    confirmDialog: null,
+    toast: null,
+  };
+  drawCards("me",5);
+  drawCards("cpu",5);
+  logMsg(`ゲーム開始！ あなたは<b>${CARD_DB[playerColor].name}</b>、相手は<b>${CARD_DB[cpuColor].name}</b>を使用します。`);
+  startTurn("me", true);
+}
+
+function logMsg(msg){
+  STATE.log.unshift(msg);
+  if(STATE.log.length>40) STATE.log.pop();
+}
+
+function showToast(msg){
+  STATE.toast = msg;
+  RENDER();
+  setTimeout(()=>{
+    if(STATE && STATE.toast===msg){ STATE.toast = null; RENDER(); }
+  }, 2200);
+}
+
+function P(key){ return STATE[key]; }
+function OPP(key){ return key==="me" ? "cpu" : "me"; }
+
+function drawCards(key,n){
+  const p = P(key);
+  for(let i=0;i<n;i++){
+    if(p.deck.length===0){
+      endGame(OPP(key), `${key==='me'?'あなた':'相手'}のデッキが尽きました。`);
+      return;
+    }
+    p.hand.push(p.deck.pop());
+  }
+}
+
+/* ===== レベル判定（コアは常に1個からスタート。Lv1=コア1固定） ===== */
+function levelInfo(fieldCard){
+  const levels = fieldCard.levels;
+  let cur = levels[0];
+  for(const lv of levels){
+    if(fieldCard.cores >= lv.cost) cur = lv;
+  }
+  return cur;
+}
+function nextLevel(fieldCard){
+  const levels = fieldCard.levels;
+  const cur = levelInfo(fieldCard);
+  const idx = levels.findIndex(l=>l.lv===cur.lv);
+  return levels[idx+1] || null;
+}
+function maxLevelCost(card){
+  return card.levels[card.levels.length-1].cost;
+}
+
+/* ===== コスト軽減計算（軽減シンボル対応カードのみ有効） ===== */
+function reducedCost(ownerKey, card){
+  const baseCost = card.type==="spirit" ? card.summonCost : card.cost;
+  let cap;
+  if(card.type==="spirit"){
+    // スピリットはカードに表示されているシンボル数がそのまま軽減上限になる(表示と挙動を一致させる)
+    cap = card.symbol || 0;
+  } else {
+    if(!card.reducible) return {cost: baseCost, reduction: 0};
+    cap = card.reduceCap || 0;
+  }
+  const p = P(ownerKey);
+  const sameColorSymbols = p.field.reduce((sum,c)=> c.color===card.color ? sum + (c.symbol||0) : sum, 0);
+  const reduction = Math.min(sameColorSymbols, cap);
+  return {cost: Math.max(0, baseCost - reduction), reduction};
+}
+
+/* ===== 召喚 / マジック使用 ===== */
+function canPlay(ownerKey, card){
+  const {cost} = reducedCost(ownerKey, card);
+  if(P(ownerKey).reserve < cost) return false;
+  if(card.type==="magic"){
+    if(card.effect==="burn_small" || card.effect==="burn_big" || card.effect==="burn_mid"){
+      const limit = card.effect==="burn_small" ? 3000 : card.effect==="burn_mid" ? 4500 : 6000;
+      const oppField = P(OPP(ownerKey)).field;
+      const hasTarget = oppField.some(c=> (levelInfo(c).bp + c.tempBP) <= limit);
+      if(!hasTarget) return false;
+    }
+    if(card.effect==="heal_small" || card.effect==="heal_big" || card.effect==="heal_mid"){
+      if(P(ownerKey).trashCores <= 0) return false;
+    }
+  }
+  return true;
+}
+
+function summonSpirit(ownerKey, uid){
+  const p = P(ownerKey);
+  const idx = p.hand.findIndex(c=>c.uid===uid);
+  if(idx<0) return;
+  const card = p.hand[idx];
+  const {cost} = reducedCost(ownerKey, card);
+  if(p.reserve < cost) return;
+  p.reserve -= cost;
+  p.trashCores += cost; // 召喚コストはトラッシュへ（リフレッシュで戻る）
+  p.hand.splice(idx,1);
+  // 場に出た瞬間、コアは必ず1個だけ乗る(Lv1=コア1固定・取り除き不可)。召喚酔いは無し(公式ルール通り即攻撃可能)
+  const newCard = {...card, tapped:false, tempBP:0, cores:1};
+  p.field.push(newCard);
+  logMsg(`${ownerKey==='me'?'あなた':'相手'}が <b>${card.name}</b> を召喚(コスト${cost})。`);
+  if(card.onSummon) applyOnSummonEffect(ownerKey, newCard);
+}
+
+function castMagic(ownerKey, uid, targetInfo){
+  const p = P(ownerKey);
+  const idx = p.hand.findIndex(c=>c.uid===uid);
+  if(idx<0) return false;
+  const card = p.hand[idx];
+  const {cost} = reducedCost(ownerKey, card);
+  if(p.reserve < cost) return false;
+  p.reserve -= cost;
+  p.trashCores += cost;
+  p.hand.splice(idx,1);
+  p.trash.push(card);
+  logMsg(`${ownerKey==='me'?'あなた':'相手'}が <b>${card.name}</b> を発動(コスト${cost})。`);
+  applyEffect(ownerKey, card, targetInfo);
+  return true;
+}
+
+/* ===== フィールドのスピリットにコアを足す/戻す ===== */
+function addCoreToSpirit(ownerKey, uid){
+  const p = P(ownerKey);
+  const c = p.field.find(c=>c.uid===uid);
+  if(!c) return;
+  const cap = maxLevelCost(c);
+  if(p.reserve<=0 || c.cores>=cap) return;
+  p.reserve -= 1;
+  c.cores += 1;
+  const nl = levelInfo(c);
+  logMsg(`${ownerKey==='me'?'あなた':'相手'}が <b>${c.name}</b> にコアを追加(Lv${nl.lv}・BP${nl.bp})。`);
+}
+function removeCoreFromSpirit(ownerKey, uid){
+  const p = P(ownerKey);
+  const c = p.field.find(c=>c.uid===uid);
+  if(!c) return;
+  const MIN_CORES = 1; // Lv1=コア1は絶対に外れない
+  if(c.cores<=MIN_CORES) return;
+  c.cores -= 1;
+  p.reserve += 1;
+}
+
+function applyOnSummonEffect(ownerKey, fieldCard){
+  const opp = OPP(ownerKey);
+  if(fieldCard.onSummon === "debuff_on_summon"){
+    const oppField = P(opp).field;
+    if(oppField.length){
+      const target = oppField.reduce((a,b)=> (levelInfo(b).bp+b.tempBP) > (levelInfo(a).bp+a.tempBP) ? b : a);
+      target.tempBP -= 1000;
+      logMsg(`→ 【登場時】<b>${target.name}</b> のBPがこのターン-1000！`);
+    }
+  } else if(fieldCard.onSummon === "heal_on_summon"){
+    const p = P(ownerKey);
+    const moved = Math.min(1, p.trashCores);
+    if(moved>0){
+      p.trashCores -= moved;
+      p.reserve = Math.min(p.reserveMax, p.reserve+moved);
+      logMsg(`→ 【登場時】コアを${moved}個リザーブに戻した。`);
+    }
+  }
+}
+
+function applyEffect(ownerKey, card, targetInfo){
+  const opp = OPP(ownerKey);
+  switch(card.effect){
+    case "burn_small":
+    case "burn_mid":
+    case "burn_big": {
+      const limit = card.effect==="burn_small" ? 3000 : card.effect==="burn_mid" ? 4500 : 6000;
+      const oppField = P(opp).field;
+      const candidates = oppField.filter(c=> (levelInfo(c).bp + c.tempBP) <= limit);
+      candidates.sort((a,b)=> (levelInfo(b).bp+b.tempBP) - (levelInfo(a).bp+a.tempBP));
+      const tCard = candidates[0];
+      if(tCard){
+        P(opp).field = P(opp).field.filter(c=>c.uid!==tCard.uid);
+        P(opp).trashCores += tCard.cores;
+        P(opp).trash.push(tCard);
+        logMsg(`→ <b>${tCard.name}</b> がトラッシュに送られた！(コア${tCard.cores}個もトラッシュへ)`);
+      } else {
+        logMsg(`→ 対象となるスピリットがいなかった。`);
+      }
+      break;
+    }
+    case "boost_atk": {
+      const uid = STATE.attackCtx ? STATE.attackCtx.attackerUid : (targetInfo&&targetInfo.uid);
+      const c = P(ownerKey).field.find(c=>c.uid===uid);
+      if(c){ c.tempBP += 1500; logMsg(`→ <b>${c.name}</b> のBPが+1500！`); }
+      break;
+    }
+    case "guard_boost":
+    case "guard_boost_small": {
+      const amount = card.effect==="guard_boost" ? 2000 : 1000;
+      const uid = STATE.attackCtx ? STATE.attackCtx.blockerUid : (targetInfo&&targetInfo.uid);
+      const c = P(ownerKey).field.find(c=>c.uid===uid);
+      if(c){ c.tempBP += amount; logMsg(`→ <b>${c.name}</b> のBPが+${amount}！`); }
+      break;
+    }
+    case "heal_small":
+    case "heal_mid":
+    case "heal_big": {
+      const n = card.effect==="heal_small" ? 2 : card.effect==="heal_mid" ? 3 : 4;
+      const p = P(ownerKey);
+      const moved = Math.min(n, p.trashCores);
+      p.trashCores -= moved;
+      p.reserve = Math.min(p.reserveMax, p.reserve+moved);
+      logMsg(`→ コアを${moved}個リザーブに戻した。`);
+      break;
+    }
+    case "draw_card": {
+      logMsg(`→ カードを1枚ドロー。`);
+      drawCards(ownerKey, 1);
+      break;
+    }
+  }
+}
+
+/* ===== ステップ進行 ===== */
+function goToAttackStep(){
+  if(STATE.phase!=="main" || STATE.turnPlayer!=="me") return;
+  if(P("me").reserve>0){
+    STATE.confirmDialog = {
+      message: `リザーブにコアが${P("me").reserve}個残っています。このままアタックステップに進みますか？`,
+      onYes: ()=>{ STATE.confirmDialog=null; enterAttackStep(); },
+      onNo: ()=>{ STATE.confirmDialog=null; RENDER(); },
+    };
+    RENDER();
+    return;
+  }
+  enterAttackStep();
+}
+
+function enterAttackStep(){
+  STATE.phase = "attack";
+  logMsg("アタックステップへ移行。");
+  RENDER();
+}
+
+function declareAttack(attackerUid){
+  const key = STATE.turnPlayer;
+  if(STATE.turnCount===1 && key==="me") return; // 先行1ターン目はアタック不可
+  const opp = OPP(key);
+  const attacker = P(key).field.find(c=>c.uid===attackerUid);
+  if(!attacker || attacker.tapped) return;
+  attacker.tapped = true;
+  if(attacker.passiveAtk){
+    attacker.tempBP += 1000;
+    logMsg(`→ <b>${attacker.name}</b> の効果でアタック時BP+1000！`);
+  }
+  STATE.attackCtx = {attackerUid, ownerKey:key, defenderKey:opp, blockerUid:null};
+  logMsg(`${key==='me'?'あなた':'相手'}の <b>${attacker.name}</b> がアタック！`);
+  STATE.phase = "flash1";
+  if(opp==="cpu"){
+    setTimeout(()=>cpuFlashDecision("flash1"), 600);
+  }
+  RENDER();
+}
+
+function passFlash(){
+  const phase = STATE.phase;
+  if(phase==="flash1"){
+    STATE.phase = "flash2";
+    if(STATE.attackCtx.ownerKey==="cpu") setTimeout(()=>cpuFlashDecision("flash2"), 500);
+  } else if(phase==="flash2"){
+    STATE.phase = "block-decide";
+    if(STATE.attackCtx.defenderKey==="cpu") setTimeout(cpuBlockDecision, 600);
+  } else if(phase==="flash3"){
+    STATE.phase = "flash4";
+    if(STATE.attackCtx.ownerKey==="cpu") setTimeout(()=>cpuFlashDecision("flash4"), 500);
+  } else if(phase==="flash4"){
+    resolveBattle();
+  }
+  RENDER();
+}
+
+function chooseBlocker(blockerUid){
+  STATE.attackCtx.blockerUid = blockerUid;
+  const blocker = P(STATE.attackCtx.defenderKey).field.find(c=>c.uid===blockerUid);
+  if(blocker) blocker.tapped = true;
+  if(blocker && blocker.passiveBlock){
+    blocker.tempBP += 1000;
+    logMsg(`→ <b>${blocker.name}</b> の効果でブロック時BP+1000！`);
+  }
+  logMsg(`${STATE.attackCtx.defenderKey==='me'?'あなた':'相手'}が <b>${blocker.name}</b> でブロック！`);
+  STATE.phase = "flash3";
+  if(STATE.attackCtx.defenderKey==="cpu") setTimeout(()=>cpuFlashDecision("flash3"), 500);
+  RENDER();
+}
+
+function declineBlock(){
+  STATE.attackCtx.blockerUid = null;
+  logMsg(`${STATE.attackCtx.defenderKey==='me'?'あなた':'相手'}はブロックしなかった。`);
+  resolveBattle();
+}
+
+function resolveBattle(){
+  const ctx = STATE.attackCtx;
+  const attacker = P(ctx.ownerKey).field.find(c=>c.uid===ctx.attackerUid);
+  if(!attacker){ endAttack(); return; }
+  const atkBP = levelInfo(attacker).bp + attacker.tempBP;
+  if(ctx.blockerUid){
+    const defP = P(ctx.defenderKey);
+    const blocker = defP.field.find(c=>c.uid===ctx.blockerUid);
+    if(blocker){
+      const defBP = levelInfo(blocker).bp + blocker.tempBP;
+      logMsg(`バトル： <b>${attacker.name}</b>(BP${atkBP}) vs <b>${blocker.name}</b>(BP${defBP})`);
+      if(atkBP > defBP){
+        trashFieldCard(ctx.defenderKey, blocker.uid);
+      } else if(atkBP < defBP){
+        trashFieldCard(ctx.ownerKey, attacker.uid);
+      } else {
+        logMsg(`→ BPが同じで相打ち、両者トラッシュ！`);
+        trashFieldCard(ctx.defenderKey, blocker.uid);
+        trashFieldCard(ctx.ownerKey, attacker.uid);
+      }
+    }
+  } else {
+    const defP = P(ctx.defenderKey);
+    if(defP.life > 0){
+      defP.life -= 1;
+      defP.reserve = Math.min(defP.reserveMax, defP.reserve+1);
+      logMsg(`ダイレクトアタック成功！ ${ctx.defenderKey==='me'?'あなた':'相手'}のライフが1減少(リザーブにコア+1)。`);
+    }
+    if(defP.life <= 0){
+      endGame(ctx.ownerKey, `${ctx.defenderKey==='me'?'あなた':'相手'}のライフが0になりました。`);
+      return;
+    }
+  }
+  endAttack();
+}
+
+function trashFieldCard(ownerKey, uid){
+  const p = P(ownerKey);
+  const c = p.field.find(c=>c.uid===uid);
+  if(!c) return;
+  p.field = p.field.filter(x=>x.uid!==uid);
+  p.trashCores += c.cores;
+  p.trash.push(c);
+  logMsg(`→ <b>${c.name}</b> がトラッシュに送られた！(コア${c.cores}個もトラッシュへ)`);
+}
+
+function endAttack(){
+  STATE.attackCtx = null;
+  STATE.phase = "attack";
+  RENDER();
+  if(STATE.turnPlayer==="cpu"){
+    setTimeout(cpuAttackPhase, 700);
+  }
+}
+
+function endTurn(){
+  const next = OPP(STATE.turnPlayer);
+  STATE.turnCount++;
+  startTurn(next, false);
+}
+
+/* ===== ターン開始：スタート→コア→リフレッシュ→ドロー を1ステップずつ遅延処理 ===== */
+function startTurn(key, first){
+  STATE.turnPlayer = key;
+  STATE.phase = "start";
+  STATE.attackCtx = null;
+  logMsg(`--- ${key==='me'?'あなた':'相手'}のターン ---`);
+  const p = P(key);
+  p.field.forEach(c=>{c.tapped=false; c.tempBP=0;});
+  RENDER();
+  setTimeout(()=>stepCore(key, first), 650);
+}
+
+function stepCore(key, first){
+  if(STATE.gameOver) return;
+  STATE.phase = "core";
+  const p = P(key);
+  if(!first){
+    p.reserve = Math.min(p.reserveMax, p.reserve+1);
+    logMsg(`コアステップ：リザーブにコアが1個加わった（リザーブ${p.reserve}）。`);
+  } else {
+    logMsg(`コアステップ：初回ターンのためコア加算なし。`);
+  }
+  RENDER();
+  setTimeout(()=>stepRefresh(key, first), 650);
+}
+
+function stepRefresh(key, first){
+  if(STATE.gameOver) return;
+  STATE.phase = "refresh";
+  const p = P(key);
+  if(p.trashCores>0){
+    p.reserve = Math.min(p.reserveMax, p.reserve + p.trashCores);
+    logMsg(`リフレッシュステップ：トラッシュのコア${p.trashCores}個がリザーブに戻った。`);
+    p.trashCores = 0;
+  } else {
+    logMsg(`リフレッシュステップ：戻すコアは無かった。`);
+  }
+  RENDER();
+  setTimeout(()=>stepDraw(key, first), 650);
+}
+
+function stepDraw(key, first){
+  if(STATE.gameOver) return;
+  STATE.phase = "draw";
+  drawCards(key, first?0:1);
+  if(STATE.gameOver){ RENDER(); return; }
+  if(!first) logMsg(`ドローステップ：カードを1枚ドロー。`);
+  RENDER();
+  setTimeout(()=>{
+    if(STATE.gameOver) return;
+    STATE.phase = "main";
+    RENDER();
+    if(key==="cpu") setTimeout(cpuMainPhase, 700);
+  }, 650);
+}
+
+function endGame(winnerKey, reason){
+  STATE.gameOver = {winnerKey, reason};
+  logMsg(`ゲーム終了：${winnerKey==='me'?'あなたの勝利！':'相手の勝利…'} (${reason})`);
+  RENDER();
+}
+
+/* =========================================================
+   CPU AI（簡易）
+   ========================================================= */
+function cpuMainPhase(){
+  if(STATE.gameOver || STATE.turnPlayer!=="cpu") return;
+  const p = P("cpu");
+  let played = true;
+  while(played){
+    played = false;
+    const spirits = p.hand.filter(c=>c.type==="spirit" && canPlay("cpu",c));
+    if(spirits.length){
+      spirits.sort((a,b)=> reducedCost("cpu",b).cost - reducedCost("cpu",a).cost);
+      summonSpirit("cpu", spirits[0].uid);
+      played = true;
+      RENDER();
+    }
+  }
+  const candidates = p.field.filter(c=>c.cores < maxLevelCost(c));
+  candidates.forEach(c=>{
+    while(p.reserve>1 && c.cores<maxLevelCost(c)){
+      addCoreToSpirit("cpu", c.uid);
+    }
+  });
+  RENDER();
+  STATE.phase = "attack";
+  setTimeout(cpuAttackPhase, 500);
+}
+
+function cpuAttackPhase(){
+  if(STATE.gameOver || STATE.turnPlayer!=="cpu") return;
+  const p = P("cpu");
+  const attackers = p.field.filter(c=>!c.tapped);
+  if(attackers.length===0){ setTimeout(endTurn, 400); RENDER(); return; }
+  attackers.sort((a,b)=>levelInfo(b).bp-levelInfo(a).bp);
+  declareAttack(attackers[0].uid);
+}
+
+function cpuFlashDecision(phaseTag){
+  if(STATE.gameOver) return;
+  const ctx = STATE.attackCtx;
+  const isCpuTurnToAct =
+    (phaseTag==="flash1" && ctx.defenderKey==="cpu") ||
+    (phaseTag==="flash2" && ctx.ownerKey==="cpu") ||
+    (phaseTag==="flash3" && ctx.defenderKey==="cpu") ||
+    (phaseTag==="flash4" && ctx.ownerKey==="cpu");
+  if(!isCpuTurnToAct){ passFlash(); return; }
+  const p = P("cpu");
+  const flashCards = p.hand.filter(c=>c.type==="magic" && c.flash && canPlay("cpu",c));
+  if(flashCards.length && Math.random()<0.5){
+    castMagic("cpu", flashCards[0].uid, {});
+    RENDER();
+  }
+  setTimeout(()=>passFlash(), 400);
+}
+
+function cpuBlockDecision(){
+  if(STATE.gameOver) return;
+  const ctx = STATE.attackCtx;
+  const attacker = P(ctx.ownerKey).field.find(c=>c.uid===ctx.attackerUid);
+  const atkBP = levelInfo(attacker).bp + attacker.tempBP;
+  const p = P("cpu");
+  const candidates = p.field.filter(c=>!c.tapped);
+  let best = null;
+  candidates.forEach(c=>{
+    const bp = levelInfo(c).bp;
+    if(bp >= atkBP){ if(!best || bp < levelInfo(best).bp) best = c; }
+  });
+  if(!best && p.life<=2 && candidates.length){
+    candidates.sort((a,b)=>levelInfo(b).bp-levelInfo(a).bp);
+    best = candidates[0];
+  }
+  if(best) chooseBlocker(best.uid);
+  else declineBlock();
+}
+
+/* =========================================================
+   描画
+   ========================================================= */
+function el(tag, cls, html){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(html!==undefined) e.innerHTML = html;
+  return e;
+}
+
+function renderTitle(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  const t = el("div","title-screen");
+  t.appendChild(el("div","logo","バトスピ風ミニカードゲーム"));
+  t.appendChild(el("div","sub","BATTLE SPIRITS STYLE ・ MINI EDITION"));
+  const row = el("div","deck-row");
+  ["red","white"].forEach(colorKey=>{
+    const d = CARD_DB[colorKey];
+    const pick = el("div", "deck-pick "+colorKey);
+    pick.appendChild(el("div","dp-emblem",d.emblem));
+    pick.appendChild(el("div","dp-title",d.name));
+    pick.appendChild(el("div","dp-desc",d.label+"<br>"+d.desc));
+    pick.onclick = ()=>{ initGame(colorKey); RENDER(); };
+    row.appendChild(pick);
+  });
+  t.appendChild(row);
+  t.appendChild(el("div","start-hint","デッキを選んでゲームを開始"));
+  app.appendChild(t);
+}
+
+function symBlock(n, cls, dotCls){
+  let dots = "";
+  for(let i=0;i<n;i++) dots += `<span class="${dotCls}"></span>`;
+  return `<div class="${cls}">${dots}<span class="num">×${n}</span></div>`;
+}
+
+function renderFieldCard(card, ownerKey, opts){
+  const lv = levelInfo(card);
+  const nl = nextLevel(card);
+  let cls = "mcard "+card.color+(card.tapped?" tapped":"")+(opts.attackable?" attackable":"")+(opts.blockable?" blockable":"");
+  const ctx = STATE.attackCtx;
+  if(ctx && ctx.attackerUid===card.uid) cls += " is-attacking";
+  if(ctx && ctx.blockerUid===card.uid) cls += " is-blocking";
+  const div = el("div",cls);
+  if(opts.onClick) div.onclick = opts.onClick;
+
+  if(ctx && ctx.attackerUid===card.uid) div.appendChild(el("div","mc-attack-tag","⚔ アタック中"));
+  if(ctx && ctx.blockerUid===card.uid) div.appendChild(el("div","mc-block-tag","🛡 ブロック中"));
+
+  const head = el("div","mc-head");
+  head.appendChild(el("div","mc-lv","Lv"+lv.lv));
+  head.innerHTML += symBlock(card.symbol,"mc-sym","dot");
+  div.appendChild(head);
+
+  div.appendChild(el("div","mc-name", card.name));
+
+  const bpRow = el("div","mc-bp-row");
+  bpRow.appendChild(el("div","mc-bp", lv.bp + (card.tempBP?card.tempBP:0)));
+  bpRow.appendChild(el("div","mc-bp-label","BP"));
+  if(card.tempBP) bpRow.appendChild(el("div","mc-boost","(+"+card.tempBP+")"));
+  div.appendChild(bpRow);
+
+  div.appendChild(el("div","mc-nextlv", nl ? `次Lv${nl.lv}: コア${nl.cost}個で BP${nl.bp}` : "最大レベル"));
+  div.appendChild(el("div","mc-spacer"));
+
+  const coreRow = el("div","mc-core-row");
+  const minusBtn = el("button","mc-btn minus","－");
+  const canMinus = opts.canEditCore && card.cores > 1;
+  minusBtn.disabled = !canMinus;
+  if(canMinus) minusBtn.onclick = (e)=>{ e.stopPropagation(); removeCoreFromSpirit(ownerKey, card.uid); RENDER(); };
+  coreRow.appendChild(minusBtn);
+
+  const cnt = el("div","mc-core-count");
+  cnt.innerHTML = `<span class="core-icon mini"></span>${card.cores}`;
+  coreRow.appendChild(cnt);
+
+  const plusBtn = el("button","mc-btn plus","＋");
+  const canPlus = opts.canEditCore && card.cores < maxLevelCost(card) && P(ownerKey).reserve>0;
+  plusBtn.disabled = !canPlus;
+  if(canPlus) plusBtn.onclick = (e)=>{ e.stopPropagation(); addCoreToSpirit(ownerKey, card.uid); RENDER(); };
+  coreRow.appendChild(plusBtn);
+
+  div.appendChild(coreRow);
+  return div;
+}
+
+function renderHandCard(card, ownerKey){
+  const {cost, reduction} = reducedCost(ownerKey, card);
+  const affordable = canPlay(ownerKey, card);
+  const typeCls = card.type==="spirit" ? "spirit-type" : "magic-type";
+  const div = el("div","hcard "+card.color+" "+typeCls+(affordable?" affordable":" unaffordable"));
+  div.appendChild(el("div","hc-kind-tag", card.type==="spirit" ? "◆ SPIRIT" : (card.flash ? "⚡ FLASH MAGIC" : "✦ MAGIC")));
+
+  const top = el("div","hc-top");
+  const costWrap = el("div","hc-cost-wrap");
+  costWrap.appendChild(el("div","hc-cost", cost));
+  if(reduction>0) costWrap.appendChild(el("div","hc-reduce-tag", "－"+reduction));
+  top.appendChild(costWrap);
+  if(card.type==="spirit") top.innerHTML += symBlock(card.symbol,"hc-sym","dot");
+  div.appendChild(top);
+
+  div.appendChild(el("div","hc-name", card.name));
+
+  if(card.type==="spirit"){
+    const table = el("div","hc-lvtable");
+    card.levels.forEach(l=>{
+      const row = el("div","row");
+      row.innerHTML = `<span class="lvname">Lv${l.lv}</span><span>コア${l.cost}</span><b>BP${l.bp}</b>`;
+      table.appendChild(row);
+    });
+    div.appendChild(table);
+    if(card.abilityText){
+      div.appendChild(el("div","hc-text", card.abilityText));
+    }
+  } else {
+    div.appendChild(el("div","hc-text", card.text));
+    if(!affordable && P(ownerKey).reserve>=cost){
+      div.appendChild(el("div","hc-warn","※ 対象がいない／回復できるコアがありません"));
+    }
+  }
+  return div;
+}
+
+function renderGame(){
+  const app = document.getElementById("app");
+  app.innerHTML = "";
+  const board = el("div","board "+(STATE.turnPlayer==="me" ? "my-turn" : "cpu-turn"));
+
+  const log = el("div","log-strip", STATE.log.slice(0,3).join("<br>"));
+  board.appendChild(log);
+
+  if(STATE.toast){
+    board.appendChild(el("div","toast-banner", STATE.toast));
+  }
+
+  // 相手情報
+  const top = el("div","top-info");
+  const cpuTag = el("div","player-tag");
+  cpuTag.innerHTML = `<span class="badge-fac ${STATE.cpu.color}"></span><span class="name">相手（${CARD_DB[STATE.cpu.color].name}）</span>`;
+  top.appendChild(cpuTag);
+  const cpuLife = el("div","life-row");
+  for(let i=0;i<5;i++) cpuLife.appendChild(el("div","life-dot"+(i<STATE.cpu.life?"":" lost")));
+  top.appendChild(cpuLife);
+  const cpuCore = el("div","core-pool");
+  cpuCore.innerHTML = `リザーブ<span class="core-num">${STATE.cpu.reserve}</span> ／ 手札${STATE.cpu.hand.length} ／ 山${STATE.cpu.deck.length}`;
+  top.appendChild(cpuCore);
+  board.appendChild(top);
+  board.appendChild(el("div","zone-label","相手フィールド"));
+
+  const efield = el("div","field enemy");
+  if(STATE.cpu.field.length===0) efield.appendChild(el("div","slot-empty"));
+  STATE.cpu.field.forEach(c=>{
+    efield.appendChild(renderFieldCard(c,"cpu",{}));
+  });
+  board.appendChild(efield);
+
+  if(["flash1","flash2","flash3","flash4"].includes(STATE.phase) && STATE.attackCtx){
+    const banner = el("div","flash-banner");
+    const pill = el("div","flash-pill");
+    let who = (STATE.phase==="flash1"||STATE.phase==="flash3") ? STATE.attackCtx.defenderKey : STATE.attackCtx.ownerKey;
+    const label = (STATE.phase==="flash1") ? "防御側フラッシュ確認" :
+                  (STATE.phase==="flash2") ? "攻撃側フラッシュ確認" :
+                  (STATE.phase==="flash3") ? "防御側フラッシュ確認(ブロック後)" : "攻撃側フラッシュ確認(ブロック後)";
+    const textSpan = el("span","", `⚡ ${label}：${who==='me'?'あなた':'相手'}の番`);
+    pill.appendChild(textSpan);
+    if(who==="me"){
+      const passBtn = mkBtn("パス","primary flash-pass-btn", ()=>passFlash());
+      pill.appendChild(passBtn);
+    }
+    banner.appendChild(pill);
+    board.appendChild(banner);
+  }
+
+  const center = el("div","center-strip");
+  const phaseLabelMap = {
+    start:"スタートステップ", core:"コアステップ", refresh:"リフレッシュステップ", draw:"ドローステップ",
+    main:"メインステップ", attack:"アタックステップ", "flash1":"フラッシュ確認①", "flash2":"フラッシュ確認②",
+    "block-decide":"ブロック宣言", "flash3":"フラッシュ確認③", "flash4":"フラッシュ確認④"
+  };
+  center.appendChild(el("div","phase-chip", phaseLabelMap[STATE.phase]||STATE.phase));
+  center.appendChild(el("div","turn-chip", `ターン${STATE.turnCount}：${STATE.turnPlayer==='me'?'あなたの番':'相手の番'}`));
+  board.appendChild(center);
+
+  board.appendChild(el("div","zone-label","自分フィールド"));
+  const mfield = el("div","field");
+  if(STATE.me.field.length===0) mfield.appendChild(el("div","slot-empty"));
+  STATE.me.field.forEach(c=>{
+    let opts = {};
+    opts.canEditCore = STATE.phase==="main" && STATE.turnPlayer==="me";
+    const canAttack = STATE.phase==="attack" && STATE.turnPlayer==="me" && !c.tapped && !(STATE.turnCount===1);
+    if(canAttack){
+      opts.attackable = true;
+      opts.onClick = ()=> declareAttack(c.uid);
+    }
+    if(STATE.phase==="block-decide" && STATE.attackCtx && STATE.attackCtx.defenderKey==="me" && !c.tapped){
+      opts.blockable = true;
+      opts.onClick = ()=> chooseBlocker(c.uid);
+    }
+    mfield.appendChild(renderFieldCard(c,"me",opts));
+  });
+  board.appendChild(mfield);
+
+  // 自分情報
+  const bottom = el("div","bottom-info");
+  const meTag = el("div","player-tag");
+  meTag.innerHTML = `<span class="badge-fac ${STATE.me.color}"></span><span class="name">あなた（${CARD_DB[STATE.me.color].name}）</span>`;
+  bottom.appendChild(meTag);
+  const meLife = el("div","life-row");
+  for(let i=0;i<5;i++) meLife.appendChild(el("div","life-dot"+(i<STATE.me.life?"":" lost")));
+  bottom.appendChild(meLife);
+  const meCore = el("div","core-pool");
+  meCore.innerHTML = `リザーブ<span class="core-num">${STATE.me.reserve}</span> ／ 山${STATE.me.deck.length}`;
+  bottom.appendChild(meCore);
+  board.appendChild(bottom);
+
+  // アクションバー：アタックステップのみ「ターン終了」、それ以外は「次のステップへ」／フラッシュ中は「パス」のみ
+  const actionBar = el("div","action-bar");
+  if(["start","core","refresh","draw"].includes(STATE.phase)){
+    actionBar.appendChild(el("div","small-note","ステップを自動進行中…"));
+  } else if(STATE.phase==="main" && STATE.turnPlayer==="me"){
+    actionBar.appendChild(mkBtn("次のステップへ（アタック）","primary", goToAttackStep));
+  } else if(STATE.phase==="attack" && STATE.turnPlayer==="me"){
+    actionBar.appendChild(mkBtn("ターン終了","primary", endTurn));
+    if(STATE.turnCount===1){
+      actionBar.appendChild(el("div","small-note","先行1ターン目はアタックできません"));
+    } else {
+      actionBar.appendChild(el("div","small-note","自分フィールドのスピリットをタップしてアタック"));
+    }
+  } else if((STATE.phase==="flash1"||STATE.phase==="flash2"||STATE.phase==="flash3"||STATE.phase==="flash4") && STATE.attackCtx){
+    const activeSide = (STATE.phase==="flash1"||STATE.phase==="flash3") ? STATE.attackCtx.defenderKey : STATE.attackCtx.ownerKey;
+    if(activeSide==="me"){
+      actionBar.appendChild(el("div","small-note","⚡ 上のフラッシュ確認バーの「パス」で進めます"));
+    } else {
+      actionBar.appendChild(el("div","small-note","相手の行動を待っています…"));
+    }
+  } else if(STATE.phase==="block-decide"){
+    if(STATE.attackCtx.defenderKey==="me"){
+      actionBar.appendChild(mkBtn("ブロックしない","ghost", declineBlock));
+      actionBar.appendChild(el("div","small-note","または自分フィールドのスピリットをタップしてブロック"));
+    } else {
+      actionBar.appendChild(el("div","small-note","相手のブロック判断待ち…"));
+    }
+  } else {
+    actionBar.appendChild(el("div","small-note","相手の行動を待っています…"));
+  }
+  board.appendChild(actionBar);
+
+  // 手札
+  const handArea = el("div","hand-area");
+  handArea.appendChild(el("div","zone-label","手札（タップして選択）"));
+  const handScroll = el("div","hand-scroll");
+  STATE.me.hand.forEach(c=>{
+    const hc = renderHandCard(c,"me");
+    hc.onclick = ()=>{
+      if(STATE.phase==="main" && STATE.turnPlayer==="me"){
+        if(!canPlay("me",c)) return;
+        if(c.type==="spirit"){ summonSpirit("me", c.uid); RENDER(); }
+        else { castMagic("me", c.uid, {}); RENDER(); }
+      } else if(["flash1","flash2","flash3","flash4"].includes(STATE.phase)){
+        const activeSide = (STATE.phase==="flash1"||STATE.phase==="flash3") ? STATE.attackCtx.defenderKey : STATE.attackCtx.ownerKey;
+        if(activeSide==="me" && c.type==="magic" && c.flash && canPlay("me",c)){
+          castMagic("me", c.uid, {});
+          RENDER();
+        }
+      }
+    };
+    handScroll.appendChild(hc);
+  });
+  handArea.appendChild(handScroll);
+  board.appendChild(handArea);
+
+  app.appendChild(board);
+
+  if(STATE.gameOver){
+    const ov = el("div","overlay");
+    const card = el("div","overlay-card");
+    card.appendChild(el("h2","", STATE.gameOver.winnerKey==="me" ? "勝利！" : "敗北…"));
+    card.appendChild(el("p","", STATE.gameOver.reason));
+    const btn = mkBtn("タイトルへ戻る","primary", ()=>{ STATE=null; renderTitle(); });
+    card.appendChild(btn);
+    ov.appendChild(card);
+    app.appendChild(ov);
+  } else if(STATE.confirmDialog){
+    const cd = STATE.confirmDialog;
+    const ov = el("div","overlay");
+    const card = el("div","overlay-card");
+    card.appendChild(el("h2","","確認"));
+    card.appendChild(el("p","", cd.message));
+    const row = el("div","action-bar confirm-row");
+    row.appendChild(mkBtn("やめる","ghost", cd.onNo));
+    row.appendChild(mkBtn("進む","primary", cd.onYes));
+    card.appendChild(row);
+    ov.appendChild(card);
+    app.appendChild(ov);
+  }
+}
+
+function mkBtn(label, cls, onClick){
+  const b = el("button","btn "+cls, label);
+  b.onclick = onClick;
+  return b;
+}
+
+RENDER = function(){
+  if(!STATE) renderTitle();
+  else renderGame();
+};
+
+RENDER();
+</script>
+</body>
+</html>
